@@ -54,7 +54,7 @@ uv run python -m brandname_gen_cli [OPTIONS]
 | `--list-moods` | off | Print all 27 canonical mood/emotion names with `P, A, D, SHARP` values and exit `0` (supports `--json`). |
 | `--count` | `20` | Number of candidates to return. |
 | `--min-len` / `--max-len` | `4` / `11` | Hard character-length bounds. |
-| `--order` | `2` | Markov n-gram order (`2` or `3`). |
+| `--order` | `2` | Markov n-gram order (`2–5`; `4–5` best with longer `--max-len` to avoid over-memorizing short words). |
 | `--temperature` | `0.69` | Sampling spread (`0.3–2.5`). Higher = wilder, lower = tighter to corpus. |
 | `--markov-weight` | `0.60` | Stage 2 n-gram cadence pull. |
 | `--phonotactic-weight` | `0.20` | Stage 1 syllable rhythm pull. |

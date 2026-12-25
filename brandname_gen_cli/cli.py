@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--min-len", type=int, default=4)
     p.add_argument("--max-len", type=int, default=11)
-    p.add_argument("--order", type=int, default=2, choices=(2, 3), help="Markov n-gram order")
+    p.add_argument("--order", type=int, default=2, choices=(2, 3, 4, 5), help="Markov n-gram order (2-5; 4-5 best on longer max-len)")
     p.add_argument("--temperature", type=float, default=0.69)
     p.add_argument("--markov-weight", type=float, default=0.60)
     p.add_argument("--phonotactic-weight", type=float, default=0.20)

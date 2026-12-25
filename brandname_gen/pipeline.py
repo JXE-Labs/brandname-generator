@@ -28,7 +28,7 @@ class HybridPipeline:
         target_sharpness: float = 0.0,
     ) -> None:
         self.corpus = corpus
-        self.order = max(2, min(3, markov_order))
+        self.order = max(2, min(5, markov_order))
         self.temperature = max(0.3, min(2.5, temperature))
         self.target_sharpness = max(-1.0, min(1.0, target_sharpness))
         self.clean_suffixes = sorted(set(clean_suffixes or ["a", "i", "o", "is", "en", "el", "on"]))

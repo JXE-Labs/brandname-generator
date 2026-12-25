@@ -1,2 +1,0 @@
-brandname_gen
-brandname_gen_cli

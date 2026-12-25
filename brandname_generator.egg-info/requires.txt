@@ -1,4 +1,0 @@
-
-[nlp]
-pronouncing>=0.2.0
-wordfreq>=3.0.0

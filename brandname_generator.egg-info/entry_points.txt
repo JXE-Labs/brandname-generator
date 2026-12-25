@@ -1,2 +1,0 @@
-[console_scripts]
-brandname-gen = brandname_gen_cli.cli:main

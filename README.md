@@ -2,10 +2,10 @@
 
 Configurable Python brand-name generator (**low-coupling library + thin CLI**).
 
-Combines three candidate techniques inside one weighted pipeline (default `55 / 25 / 20`):
-- **`markov` (`55%`)** — character n-gram transitions inspired by `Rickmsd/namemaker`.
-- **`phonotactic` (`25%`)** — syllable-slot assembly inspired by `greghaskins/gibberish`.
-- **`root_suffix` (`20%`)** — clipped real-word stems paired with clean endings.
+Every candidate passes through one 3-stage pipeline (default pull weights `60 / 20 / 20`):
+- **`markov` (`60%`)** — language n-gram transition pull (`Rickmsd/namemaker`-inspired).
+- **`phonotactic` (`20%`)** — legal syllable rhythm constraint (`greghaskins/gibberish`-inspired).
+- **`root_suffix` (`20%`)** — clean ending closure (`-a`, `-o`, `-ix`, `-is`, `-en`, `-on`, etc.).
 
 Every candidate passes the same hard filter, cliché blocklist, CSV collision check, and `0–100` multi-axis scorer.
 
@@ -38,11 +38,11 @@ config = GeneratorConfig(
     min_len=4,
     max_len=9,
     markov_order=2,
-    temperature=1.0,
-    markov_weight=0.55,
-    phonotactic_weight=0.25,
+    temperature=0.69,
+    markov_weight=0.60,
+    phonotactic_weight=0.20,
     root_suffix_weight=0.20,
-    seed=42,
+    seed=None,              # OS-random by default; pass an int to pin
     strict_novelty=True,
     exclude_csvs=["brands.csv"],
 )
@@ -55,8 +55,8 @@ for c in gen.generate():
 ## CLI Usage (`brandname_gen_cli`)
 
 ```bash
-# Default weighted pipeline (reproducible seed)
-python3 -m brandname_gen_cli --lang en --mood clinical --count 20 --seed 42
+# Default weighted pipeline (OS-random each run, temperature 0.69)
+python3 -m brandname_gen_cli --lang en --mood clinical --count 20
 
 # French, German, Hindi, or Chinese inspiration (always Latin output)
 python3 -m brandname_gen_cli --lang fr --mood calm --count 10

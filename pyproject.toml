@@ -12,6 +12,8 @@ dependencies = ["pronouncing>=0.2.0", "wordfreq>=3.0.0"]
 
 [project.optional-dependencies]
 zh = ["pypinyin>=0.51.0"]
+ja = ["pykakasi>=2.3.0"]
+all = ["pypinyin>=0.51.0", "pykakasi>=2.3.0"]
 
 [project.scripts]
 brandname-gen = "brandname_gen_cli.cli:main"

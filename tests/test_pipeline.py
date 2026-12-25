@@ -17,12 +17,12 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual([c.score.total for c in a], [c.score.total for c in b])
         self.assertEqual(len(a), 15)
 
-    def test_configurable_weights_single_step(self) -> None:
-        cfg = GeneratorConfig(count=8, seed=7, markov_weight=1.0, phonotactic_weight=0.0, root_suffix_weight=0.0)
+    def test_configurable_weights_label(self) -> None:
+        cfg = GeneratorConfig(count=8, seed=7, markov_weight=0.8, phonotactic_weight=0.1, root_suffix_weight=0.1)
         out = BrandNameGenerator(cfg).generate()
         self.assertTrue(len(out) > 0)
         for c in out:
-            self.assertEqual(c.source_step, "markov")
+            self.assertEqual(c.source_step, "unified(80/10/10)")
 
     def test_to_latin_folds_and_transliterates(self) -> None:
         self.assertEqual(to_latin("éclat", "fr"), "eclat")
@@ -47,7 +47,7 @@ class TestPipeline(unittest.TestCase):
             out = gen.generate()
             self.assertGreater(len(out), 0)
             for c in out:
-                self.assertIn(c.source_step, {"markov", "phonotactic", "root_suffix"})
+                self.assertTrue(c.source_step.startswith("unified("))
         finally:
             os.remove(path)
 

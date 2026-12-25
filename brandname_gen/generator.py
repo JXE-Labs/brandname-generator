@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+import secrets
 from typing import List, Set
 
 from .corpus import LoadedCorpus, load_corpus
@@ -45,7 +46,7 @@ class BrandNameGenerator:
         )
 
     def generate(self) -> List[Candidate]:
-        rng = random.Random(self.config.seed)
+        rng = random.Random(self.config.seed) if self.config.seed is not None else secrets.SystemRandom()
         target_pool = max(self.config.count * 5, 60)
         seen: Set[str] = set()
         pool: List[Candidate] = []

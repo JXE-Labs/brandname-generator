@@ -63,15 +63,18 @@ class NameScorer:
         len_bonus = 9.0 if 5 <= n <= 7 else (7.0 if 4 <= n <= 8 else 4.5)
         visual = round(min(15.0, max(0.0, len_bonus + max(0.0, 6.0 - desc * 2.5))), 1)
 
-        # 5. Sound-symbolism mood match (0–15)
+        # 5. Sound-symbolism mood match (0–15); supports blended moods e.g. "clinical,calm"
         _, sharp_r, soft_r = sound_profile(w)
-        if self.mood == "clinical":
-            mood_s = 4.0 + sharp_r * 11.0
-        elif self.mood in ("calm", "warm"):
-            mood_s = 4.0 + soft_r * 11.0
-        else:
-            mood_s = 15.0 - abs(sharp_r - soft_r) * 8.0
-        mood_s = round(min(15.0, max(0.0, mood_s)), 1)
+        moods = [m.strip() for m in self.mood.replace("+", ",").split(",") if m.strip()] or ["neutral"]
+        parts = []
+        for m in moods:
+            if m in ("clinical", "sharp", "bold", "tech", "precise"):
+                parts.append(4.0 + sharp_r * 11.0)
+            elif m in ("calm", "warm", "soft", "organic", "gentle", "botanical"):
+                parts.append(4.0 + soft_r * 11.0)
+            else:  # neutral / editorial / balanced
+                parts.append(15.0 - abs(sharp_r - soft_r) * 8.0)
+        mood_s = round(min(15.0, max(0.0, sum(parts) / len(parts))), 1)
 
         total = round(min(100.0, pronounce + rhythm + novelty + visual + mood_s), 1)
         return ScoreBreakdown(

@@ -16,17 +16,25 @@ def build_parser() -> argparse.ArgumentParser:
         prog="brandname-gen",
         description="Unified phonotactic + Markov brand-name generator and shortlist checker.",
     )
-    p.add_argument("--lang", default="en", help="Language corpus code (e.g. en, fr, de, hi, zh); output is always Latin")
-    p.add_argument("--mood", choices=("clinical", "calm", "warm", "neutral"), default="neutral")
+    p.add_argument(
+        "--lang",
+        default="en",
+        help="Single or comma-mixed language codes (e.g. en, fr, de, hi, zh, ja/jp, or en,jp,de); always Latin output",
+    )
+    p.add_argument(
+        "--mood",
+        default="neutral",
+        help="Single or comma-blended mood (clinical|sharp|precise|bold, calm|warm|soft|organic|gentle|botanical, neutral|editorial; e.g. clinical,calm)",
+    )
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--min-len", type=int, default=4)
     p.add_argument("--max-len", type=int, default=9)
     p.add_argument("--order", type=int, default=2, choices=(2, 3), help="Markov n-gram order")
-    p.add_argument("--temperature", type=float, default=1.0)
-    p.add_argument("--markov-weight", type=float, default=0.55)
-    p.add_argument("--phonotactic-weight", type=float, default=0.25)
+    p.add_argument("--temperature", type=float, default=0.69)
+    p.add_argument("--markov-weight", type=float, default=0.60)
+    p.add_argument("--phonotactic-weight", type=float, default=0.20)
     p.add_argument("--root-suffix-weight", type=float, default=0.20)
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--seed", type=int, default=None, help="Optional seed (default: OS random every run)")
     p.add_argument("--corpus", default=None, help="Optional custom plain-text wordlist")
     p.add_argument("--exclude-csv", action="append", default=[], help="discovery.csv path or glob (repeatable)")
     p.add_argument("--allow-corpus-words", action="store_true", help="Allow dictionary words verbatim")
@@ -80,7 +88,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             writer.writerow([c.name, c.score.total, c.source_step, c.syllables, c.sound_profile, c.corpus_source])
         sys.stdout.write(buf.getvalue())
     else:
-        print(f"Source: {gen.corpus.source_name} | Mood: {args.mood} | Seed: {args.seed}")
+        print(f"Source: {gen.corpus.source_name} | Mood: {args.mood} | Temp: {args.temperature} | Seed: {args.seed or 'random'}")
         print(f"{'NAME':<12} {'SCORE':>6}  {'STEP':<12} {'SYL':>3}  {'PROFILE':<8}")
         for c in candidates:
             print(f"{c.name:<12} {c.score.total:>6.1f}  {c.source_step:<12} {c.syllables:>3}  {c.sound_profile:<8}")

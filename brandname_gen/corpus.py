@@ -19,6 +19,12 @@ try:
 except ImportError:
     _lazy_pinyin = None
 
+try:
+    import pykakasi as _pykakasi  # type: ignore
+    _kakasi = _pykakasi.kakasi()
+except ImportError:
+    _kakasi = None
+
 # Zero-dep Devanagari -> Latin romanization map for Hindi/Indian brand cadence.
 _DEV_VOWELS = {
     "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo",
@@ -63,6 +69,33 @@ def _devanagari_to_latin(text: str) -> str:
     return "".join(out)
 
 
+# Zero-dep Kana (Hiragana/Katakana) -> Romaji map for Japanese brand cadence.
+_KANA = {
+    "あ":"a","い":"i","う":"u","え":"e","お":"o","か":"ka","き":"ki","く":"ku","け":"ke","こ":"ko",
+    "さ":"sa","し":"shi","す":"su","せ":"se","そ":"so","た":"ta","ち":"chi","つ":"tsu","て":"te","と":"to",
+    "な":"na","に":"ni","ぬ":"nu","ね":"ne","の":"no","は":"ha","ひ":"hi","ふ":"fu","へ":"he","ほ":"ho",
+    "ま":"ma","み":"mi","む":"mu","め":"me","も":"mo","や":"ya","ゆ":"yu","よ":"yo",
+    "ら":"ra","り":"ri","る":"ru","れ":"re","ろ":"ro","わ":"wa","を":"o","ん":"n",
+    "が":"ga","ぎ":"gi","ぐ":"gu","げ":"ge","ご":"go","ざ":"za","じ":"ji","ず":"zu","ぜ":"ze","ぞ":"zo",
+    "だ":"da","ぢ":"ji","づ":"zu","で":"de","ど":"do","ば":"ba","び":"bi","ぶ":"bu","べ":"be","ぼ":"bo",
+    "ぱ":"pa","ぴ":"pi","ぷ":"pu","ぺ":"pe","ぽ":"po",
+    "ゃ":"ya","ゅ":"yu","ょ":"yo","ぁ":"a","ぃ":"i","ぅ":"u","ぇ":"e","ぉ":"o","っ":"","ー":"",
+}
+
+
+def _kana_to_romaji(text: str) -> str:
+    out: List[str] = []
+    for ch in text:
+        code = ord(ch)
+        if 0x30A1 <= code <= 0x30F6:  # Katakana -> Hiragana offset
+            ch = chr(code - 0x60)
+        if ch in _KANA:
+            out.append(_KANA[ch])
+        else:
+            return ""
+    return "".join(out)
+
+
 def to_latin(raw: str, lang: str = "en") -> str:
     """Fold or transliterate any word into lowercase ASCII Latin letters only."""
     s = raw.strip()
@@ -70,6 +103,13 @@ def to_latin(raw: str, lang: str = "en") -> str:
         return ""
     if lang == "hi" or any("\u0900" <= ch <= "\u097f" for ch in s):
         s = _devanagari_to_latin(s)
+    elif lang == "ja" or any("\u3040" <= ch <= "\u30ff" for ch in s):
+        if _kakasi is not None:
+            s = "".join(item.get("hepburn", "") for item in _kakasi.convert(s))
+        else:
+            s = _kana_to_romaji(s)
+        if not s:
+            return ""
     elif lang == "zh" or any("\u4e00" <= ch <= "\u9fff" for ch in s):
         if _lazy_pinyin is None:
             return ""
@@ -94,46 +134,32 @@ def _clean_word(raw: str, lang: str) -> Optional[str]:
     return None
 
 
-def load_corpus(
-    corpus_path: Optional[str] = None,
-    lang: str = "en",
-    max_words: int = 25000,
-) -> LoadedCorpus:
-    """Load Latin-normalized word corpus: custom file → wordfreq (lang) → system dict."""
-    lang = (lang or "en").strip().lower()
-    if corpus_path:
-        words: List[str] = []
-        seen = set()
-        with open(corpus_path, encoding="utf-8") as f:
-            for line in f:
-                w = _clean_word(line, lang=lang)
-                if w and w not in seen:
-                    seen.add(w)
-                    words.append(w)
-        if not words:
-            raise ValueError(f"Corpus file has no valid Latin/romanizable words: {corpus_path}")
-        weights = {w: 1.0 for w in words}
-        return LoadedCorpus(
-            words=words,
-            weights=weights,
-            source_name=f"file:{os.path.basename(corpus_path)}",
-            lang=lang,
-        )
+def _parse_langs(raw: str) -> List[str]:
+    out: List[str] = []
+    for part in (raw or "en").split(","):
+        code = part.strip().lower()
+        if code == "jp":
+            code = "ja"
+        if code and code not in out:
+            out.append(code)
+    return out or ["en"]
 
+
+def _load_single_lang(lang: str, max_words: int) -> LoadedCorpus:
     if _wordfreq is not None:
         if lang == "zh" and _lazy_pinyin is None:
             raise RuntimeError(
                 "Chinese romanization requires `pypinyin`. "
-                "Install it (`pip install pypinyin`) or pass a pinyin wordlist via --corpus."
+                "Install it (`pip install '.[zh]'`) or pass a pinyin wordlist via --corpus."
             )
         raw_words = _wordfreq.top_n_list(lang, max_words * 3)
-        words = []
+        words: List[str] = []
         weights: Dict[str, float] = {}
         for idx, rw in enumerate(raw_words):
             w = _clean_word(rw, lang=lang)
             if w and w not in weights:
-                if lang == "zh":
-                    # top_n_list("zh") is already frequency-sorted; skip jieba tokenizer dep.
+                if lang in ("zh", "ja"):
+                    # top_n_list is already frequency-sorted; skip jieba/mecab tokenizer deps.
                     zipf = max(2.2, 5.5 - (idx / max(1, max_words * 3)) * 3.3)
                 else:
                     zipf = float(_wordfreq.zipf_frequency(rw, lang))
@@ -176,5 +202,55 @@ def load_corpus(
 
     raise RuntimeError(
         f"No dictionary source available for lang='{lang}'. "
-        "Install `wordfreq` (and `pypinyin` for zh) or pass --corpus path/to/words.txt."
+        "Install `wordfreq` (plus `pypinyin` for zh, `pykakasi` for ja) or pass --corpus path/to/words.txt."
+    )
+
+
+def load_corpus(
+    corpus_path: Optional[str] = None,
+    lang: str = "en",
+    max_words: int = 25000,
+) -> LoadedCorpus:
+    """Load Latin-normalized word corpus: custom file OR single/mixed languages (e.g. 'en,jp,de')."""
+    langs = _parse_langs(lang)
+    if corpus_path:
+        words: List[str] = []
+        seen = set()
+        with open(corpus_path, encoding="utf-8") as f:
+            for line in f:
+                w = _clean_word(line, lang=langs[0])
+                if w and w not in seen:
+                    seen.add(w)
+                    words.append(w)
+        if not words:
+            raise ValueError(f"Corpus file has no valid Latin/romanizable words: {corpus_path}")
+        weights = {w: 1.0 for w in words}
+        return LoadedCorpus(
+            words=words,
+            weights=weights,
+            source_name=f"file:{os.path.basename(corpus_path)}",
+            lang=",".join(langs),
+        )
+
+    if len(langs) == 1:
+        return _load_single_lang(langs[0], max_words=max_words)
+
+    # Balanced multi-language mix: equal word budget per language, averaged weights on overlap.
+    per_lang = max(1000, max_words // len(langs))
+    merged_weights: Dict[str, float] = {}
+    sources: List[str] = []
+    for code in langs:
+        sub = _load_single_lang(code, max_words=per_lang)
+        sources.append(sub.source_name)
+        mean_w = (sum(sub.weights.values()) / max(1, len(sub.weights))) or 1.0
+        for w, wt in sub.weights.items():
+            norm_wt = wt / mean_w
+            merged_weights[w] = merged_weights.get(w, 0.0) + norm_wt
+
+    merged_words = list(merged_weights.keys())
+    return LoadedCorpus(
+        words=merged_words,
+        weights=merged_weights,
+        source_name="+".join(sources),
+        lang=",".join(langs),
     )

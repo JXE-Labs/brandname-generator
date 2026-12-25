@@ -12,7 +12,7 @@ class TestCLI(unittest.TestCase):
     def test_json_generate(self) -> None:
         buf = io.StringIO()
         with redirect_stdout(buf):
-            rc = main(["--mood", "clinical", "--count", "5", "--seed", "11", "--json"])
+            rc = main(["--mood", "cool,restrained,authoritative", "--count", "5", "--seed", "11", "--json"])
         self.assertEqual(rc, 0)
         data = json.loads(buf.getvalue())
         self.assertEqual(len(data), 5)

@@ -9,6 +9,7 @@ from dataclasses import asdict
 from typing import List, Optional
 
 from brandname_gen import BrandNameGenerator, GeneratorConfig
+from brandname_gen.mood_taxonomy import MOOD_TAXONOMY, resolve_mood
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,8 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--mood",
         default="neutral",
-        help="Single or comma-blended mood (clinical|sharp|precise|bold, calm|warm|soft|organic|gentle|botanical, neutral|editorial; e.g. clinical,calm)",
+        help="One or more comma/+ separated canonical mood/emotion names (e.g. trust,calm,restrained,authoritative) or raw pad=P,A,D. Use --list-moods to view all.",
     )
+    p.add_argument("--list-moods", action="store_true", help="Print standardized mood taxonomy (PAD + sharpness) and exit")
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--min-len", type=int, default=4)
     p.add_argument("--max-len", type=int, default=9)
@@ -47,6 +49,17 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.list_moods:
+        if args.json:
+            payload = {k: asdict(v) for k, v in sorted(MOOD_TAXONOMY.items())}
+            print(json.dumps(payload, indent=2))
+        else:
+            print(f"{'MOOD':<15} {'P':>6} {'A':>6} {'D':>6} {'SHARP':>7}")
+            for name, v in sorted(MOOD_TAXONOMY.items()):
+                print(f"{name:<15} {v.pleasure:>6.2f} {v.arousal:>6.2f} {v.dominance:>6.2f} {v.sharpness:>7.2f}")
+        return 0
+
+    vec, mood_tokens = resolve_mood(args.mood)
     config = GeneratorConfig(
         lang=args.lang,
         mood=args.mood,
@@ -88,7 +101,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             writer.writerow([c.name, c.score.total, c.source_step, c.syllables, c.sound_profile, c.corpus_source])
         sys.stdout.write(buf.getvalue())
     else:
-        print(f"Source: {gen.corpus.source_name} | Mood: {args.mood} | Temp: {args.temperature} | Seed: {args.seed or 'random'}")
+        print(
+            f"Source: {gen.corpus.source_name} | Mood: {'+'.join(mood_tokens)} "
+            f"(P={vec.pleasure:+.2f}, A={vec.arousal:+.2f}, D={vec.dominance:+.2f}, sharp={vec.sharpness:+.2f}) "
+            f"| Temp: {args.temperature} | Seed: {args.seed or 'random'}"
+        )
         print(f"{'NAME':<12} {'SCORE':>6}  {'STEP':<12} {'SYL':>3}  {'PROFILE':<8}")
         for c in candidates:
             print(f"{c.name:<12} {c.score.total:>6.1f}  {c.source_step:<12} {c.syllables:>3}  {c.sound_profile:<8}")

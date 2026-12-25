@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Set
 
 from .models import ScoreBreakdown
+from .mood_taxonomy import resolve_mood
 from .phonetics import (
     CLEAN_ENDINGS,
     DESCENDERS,
@@ -63,18 +64,12 @@ class NameScorer:
         len_bonus = 9.0 if 5 <= n <= 7 else (7.0 if 4 <= n <= 8 else 4.5)
         visual = round(min(15.0, max(0.0, len_bonus + max(0.0, 6.0 - desc * 2.5))), 1)
 
-        # 5. Sound-symbolism mood match (0–15); supports blended moods e.g. "clinical,calm"
+        # 5. Sound-symbolism mood match (0–15) from standardized PAD + sharpness vector.
         _, sharp_r, soft_r = sound_profile(w)
-        moods = [m.strip() for m in self.mood.replace("+", ",").split(",") if m.strip()] or ["neutral"]
-        parts = []
-        for m in moods:
-            if m in ("clinical", "sharp", "bold", "tech", "precise"):
-                parts.append(4.0 + sharp_r * 11.0)
-            elif m in ("calm", "warm", "soft", "organic", "gentle", "botanical"):
-                parts.append(4.0 + soft_r * 11.0)
-            else:  # neutral / editorial / balanced
-                parts.append(15.0 - abs(sharp_r - soft_r) * 8.0)
-        mood_s = round(min(15.0, max(0.0, sum(parts) / len(parts))), 1)
+        target_vec, _ = resolve_mood(self.mood)
+        actual_sharpness = sharp_r - soft_r  # [-1.0 soft .. +1.0 sharp]
+        dist = abs(actual_sharpness - target_vec.sharpness) / 2.0  # [0.0 .. 1.0]
+        mood_s = round(min(15.0, max(0.0, 15.0 * (1.0 - 0.72 * dist))), 1)
 
         total = round(min(100.0, pronounce + rhythm + novelty + visual + mood_s), 1)
         return ScoreBreakdown(

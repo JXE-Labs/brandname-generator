@@ -10,7 +10,7 @@ from brandname_gen.corpus import to_latin
 
 class TestPipeline(unittest.TestCase):
     def test_determinism_same_seed(self) -> None:
-        cfg = GeneratorConfig(mood="clinical", count=15, seed=123)
+        cfg = GeneratorConfig(mood="cool,restrained,authoritative", count=15, seed=123)
         a = BrandNameGenerator(cfg).generate()
         b = BrandNameGenerator(cfg).generate()
         self.assertEqual([c.name for c in a], [c.name for c in b])

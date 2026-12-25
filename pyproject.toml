@@ -15,8 +15,5 @@ zh = ["pypinyin>=0.51.0"]
 ja = ["pykakasi>=2.3.0"]
 all = ["pypinyin>=0.51.0", "pykakasi>=2.3.0"]
 
-[project.scripts]
-brandname-gen = "brandname_gen_cli.cli:main"
-
 [tool.setuptools.packages.find]
 include = ["brandname_gen*", "brandname_gen_cli*"]

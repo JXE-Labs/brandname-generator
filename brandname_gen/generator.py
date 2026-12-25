@@ -16,7 +16,7 @@ class BrandNameGenerator:
 
     def __init__(self, config: GeneratorConfig = GeneratorConfig()) -> None:
         self.config = config
-        self.corpus: LoadedCorpus = load_corpus(corpus_path=config.corpus_path)
+        self.corpus: LoadedCorpus = load_corpus(corpus_path=config.corpus_path, lang=config.lang)
         self.corpus_set: Set[str] = set(self.corpus.words)
         self.blocklists = load_blocklists(config.blocklist_path or DEFAULT_BLOCKLIST_PATH)
         self.competitors, self.comp_soundex = load_csv_brands(config.exclude_csvs)
@@ -25,6 +25,9 @@ class BrandNameGenerator:
             clean_suffixes=self.blocklists.clean_suffixes,
             markov_order=config.markov_order,
             temperature=config.temperature,
+            markov_weight=config.markov_weight,
+            phonotactic_weight=config.phonotactic_weight,
+            blend_weight=config.blend_weight,
         )
         self.filter = NameFilter(
             corpus_words=self.corpus_set,

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from brandname_gen import BrandNameGenerator, GeneratorConfig
+from brandname_gen.corpus import to_latin
 
 
 class TestPipeline(unittest.TestCase):
@@ -15,6 +16,20 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual([c.name for c in a], [c.name for c in b])
         self.assertEqual([c.score.total for c in a], [c.score.total for c in b])
         self.assertEqual(len(a), 15)
+
+    def test_configurable_weights_single_step(self) -> None:
+        cfg = GeneratorConfig(count=8, seed=7, markov_weight=1.0, phonotactic_weight=0.0, blend_weight=0.0)
+        out = BrandNameGenerator(cfg).generate()
+        self.assertTrue(len(out) > 0)
+        for c in out:
+            self.assertEqual(c.source_step, "markov")
+
+    def test_to_latin_folds_and_transliterates(self) -> None:
+        self.assertEqual(to_latin("éclat", "fr"), "eclat")
+        self.assertEqual(to_latin("weiß", "de"), "weiss")
+        hi = to_latin("कमल", "hi")
+        self.assertTrue(hi.isascii() and hi.isalpha())
+        self.assertEqual(hi, "kamal")
 
     def test_different_seed_changes_output(self) -> None:
         a = BrandNameGenerator(GeneratorConfig(count=15, seed=1)).generate()

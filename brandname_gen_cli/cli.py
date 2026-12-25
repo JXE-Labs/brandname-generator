@@ -16,12 +16,16 @@ def build_parser() -> argparse.ArgumentParser:
         prog="brandname-gen",
         description="Unified phonotactic + Markov brand-name generator and shortlist checker.",
     )
+    p.add_argument("--lang", default="en", help="Language corpus code (e.g. en, fr, de, hi, zh); output is always Latin")
     p.add_argument("--mood", choices=("clinical", "calm", "warm", "neutral"), default="neutral")
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--min-len", type=int, default=4)
     p.add_argument("--max-len", type=int, default=9)
     p.add_argument("--order", type=int, default=2, choices=(2, 3), help="Markov n-gram order")
     p.add_argument("--temperature", type=float, default=1.0)
+    p.add_argument("--markov-weight", type=float, default=0.55)
+    p.add_argument("--phonotactic-weight", type=float, default=0.25)
+    p.add_argument("--blend-weight", type=float, default=0.20)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--corpus", default=None, help="Optional custom plain-text wordlist")
     p.add_argument("--exclude-csv", action="append", default=[], help="discovery.csv path or glob (repeatable)")
@@ -36,12 +40,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     config = GeneratorConfig(
+        lang=args.lang,
         mood=args.mood,
         count=args.count,
         min_len=args.min_len,
         max_len=args.max_len,
         markov_order=args.order,
         temperature=args.temperature,
+        markov_weight=args.markov_weight,
+        phonotactic_weight=args.phonotactic_weight,
+        blend_weight=args.blend_weight,
         seed=args.seed,
         strict_novelty=not args.allow_corpus_words,
         exclude_csvs=args.exclude_csv,

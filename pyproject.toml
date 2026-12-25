@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "Unified phonotactic + Markov brand-name generator library and CLI"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
-dependencies = []
+dependencies = ["pronouncing>=0.2.0", "wordfreq>=3.0.0"]
 
 [project.optional-dependencies]
-nlp = ["pronouncing>=0.2.0", "wordfreq>=3.0.0"]
+zh = ["pypinyin>=0.51.0"]
 
 [project.scripts]
 brandname-gen = "brandname_gen_cli.cli:main"

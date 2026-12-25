@@ -16,11 +16,22 @@ class HybridPipeline:
         clean_suffixes: List[str],
         markov_order: int = 2,
         temperature: float = 1.0,
+        markov_weight: float = 0.55,
+        phonotactic_weight: float = 0.25,
+        blend_weight: float = 0.20,
     ) -> None:
         self.corpus = corpus
         self.order = max(2, min(3, markov_order))
         self.temperature = max(0.3, min(2.5, temperature))
         self.clean_suffixes = clean_suffixes or ["a", "i", "o", "is", "en", "el", "on"]
+        mw = max(0.0, markov_weight)
+        pw = max(0.0, phonotactic_weight)
+        bw = max(0.0, blend_weight)
+        total = mw + pw + bw
+        if total <= 0.0:
+            mw, pw, bw, total = 0.55, 0.25, 0.20, 1.0
+        self._p_markov = mw / total
+        self._p_phonotactic = (mw + pw) / total
         self._transitions: Dict[str, List[Tuple[str, float]]] = {}
         self._build_markov()
         self._onsets, self._nuclei, self._codas = extract_syllable_parts(corpus.words)
@@ -94,8 +105,8 @@ class HybridPipeline:
 
     def sample_one(self, rng: random.Random, max_len: int) -> Tuple[str, str]:
         r = rng.random()
-        if r < 0.60:
+        if r < self._p_markov:
             return (self.sample_markov(rng, max_len), "markov")
-        if r < 0.85:
+        if r < self._p_phonotactic:
             return (self.sample_phonotactic(rng), "phonotactic")
         return (self.sample_blend(rng), "blend")

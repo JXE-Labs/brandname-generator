@@ -10,7 +10,7 @@ class GeneratorConfig:
     mood: str = "neutral"  # "clinical" | "calm" | "warm" | "neutral"
     count: int = 20
     min_len: int = 4
-    max_len: int = 9
+    max_len: int = 11
     markov_order: int = 2
     temperature: float = 0.69
     markov_weight: float = 0.60
@@ -40,8 +40,9 @@ class Candidate:
     score: ScoreBreakdown
     source_step: str  # e.g. "unified(60/20/20)" or "human"
     syllables: int
-    sound_profile: str  # "sharp" | "soft" | "balanced"
+    sound_profile: str  # internal/JSON: "sharp" | "soft" | "balanced"
     corpus_source: str
+    nearest_root: str = ""  # closest real source word(s) + lang tag
 
 
 @dataclass(frozen=True)

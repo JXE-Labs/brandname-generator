@@ -125,6 +125,11 @@ class LoadedCorpus:
     weights: Dict[str, float]
     source_name: str
     lang: str
+    word_langs: Dict[str, str] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.word_langs is None:
+            object.__setattr__(self, "word_langs", {w: self.lang for w in self.words})
 
 
 def _clean_word(raw: str, lang: str) -> Optional[str]:
@@ -238,6 +243,7 @@ def load_corpus(
     # Balanced multi-language mix: equal word budget per language, averaged weights on overlap.
     per_lang = max(1000, max_words // len(langs))
     merged_weights: Dict[str, float] = {}
+    word_langs: Dict[str, List[str]] = {}
     sources: List[str] = []
     for code in langs:
         sub = _load_single_lang(code, max_words=per_lang)
@@ -246,6 +252,9 @@ def load_corpus(
         for w, wt in sub.weights.items():
             norm_wt = wt / mean_w
             merged_weights[w] = merged_weights.get(w, 0.0) + norm_wt
+            tags = word_langs.setdefault(w, [])
+            if code not in tags:
+                tags.append(code)
 
     merged_words = list(merged_weights.keys())
     return LoadedCorpus(
@@ -253,6 +262,7 @@ def load_corpus(
         weights=merged_weights,
         source_name="+".join(sources),
         lang=",".join(langs),
+        word_langs={w: "/".join(t) for w, t in word_langs.items()},
     )
 
 

@@ -30,7 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list-moods", action="store_true", help="Print standardized mood taxonomy (PAD + sharpness) and exit")
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--min-len", type=int, default=4)
-    p.add_argument("--max-len", type=int, default=9)
+    p.add_argument("--max-len", type=int, default=11)
     p.add_argument("--order", type=int, default=2, choices=(2, 3), help="Markov n-gram order")
     p.add_argument("--temperature", type=float, default=0.69)
     p.add_argument("--markov-weight", type=float, default=0.60)
@@ -111,15 +111,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"(P={vec.pleasure:+.2f}, A={vec.arousal:+.2f}, D={vec.dominance:+.2f}, sharp={vec.sharpness:+.2f})"
         )
         print(
-            f"Pipeline: {gen.pipeline.ratio_label}  |  Temp: {args.temperature}  |  Seed: {args.seed or 'random'}"
+            f"Pipeline: {gen.pipeline.ratio_label}  |  Len: {args.min_len}-{args.max_len}  "
+            f"|  Temp: {args.temperature}  |  Seed: {args.seed or 'random'}"
         )
         print()
-        print(f"{'NAME':<12} {'SCORE':>6}  {'SYL':>3}  {'PROFILE':<8}")
-        print("-" * 35)
+        print(f"{'NAME':<12} {'SCORE':>6}  {'SYL':>3}  {'NEAREST ROOT':<20}")
+        print("-" * 46)
         for c in candidates:
-            print(f"{c.name:<12} {c.score.total:>6.1f}  {c.syllables:>3}  {c.sound_profile:<8}")
+            print(f"{c.name:<12} {c.score.total:>6.1f}  {c.syllables:>3}  {c.nearest_root:<20}")
         print()
-        print("Legend: SCORE 0-100 overall fit | SYL syllable count | PROFILE sharp (kiki) / soft (bouba) / balanced")
+        print("Legend: SCORE 0-100 overall fit | SYL syllables | NEAREST ROOT closest corpus word + lang")
     return 0
 
 

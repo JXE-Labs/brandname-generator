@@ -47,6 +47,28 @@ class BrandNameGenerator:
             mood=config.mood,
             competitor_brands=self.competitors,
         )
+        # Index corpus words by 2-char prefix for fast nearest-root lookups.
+        self._prefix_index = {}
+        for cw in self.corpus.words:
+            if len(cw) >= 3:
+                self._prefix_index.setdefault(cw[:2], []).append(cw)
+
+    def _find_nearest_root(self, word: str) -> str:
+        """Return closest real corpus word(s) sharing the stem + language tag."""
+        w = word.lower()
+        pool = self._prefix_index.get(w[:2], [])
+        if not pool:
+            return "-"
+        ranked = sorted(
+            (levenshtein(w, cw), -len(cw if w.startswith(cw[:3]) else ""), cw)
+            for cw in pool[:250]
+            if cw != w
+        )
+        if not ranked:
+            return "-"
+        best_cw = ranked[0][2]
+        tag = self.corpus.word_langs.get(best_cw, self.corpus.lang)
+        return f"{best_cw} ({tag})"
 
     def generate(self) -> List[Candidate]:
         rng = random.Random(self.config.seed) if self.config.seed is not None else secrets.SystemRandom()
@@ -78,6 +100,15 @@ class BrandNameGenerator:
                 break
 
         pool.sort(key=lambda c: (-c.score.total, c.name))
+        # When unseeded (true random mode), shuffle within the high-scoring band for fresh variety.
+        if self.config.seed is None and len(pool) > self.config.count:
+            band = pool[: max(self.config.count * 4, 40)]
+            rng.shuffle(band)
+            pool = band + pool[len(band) :]
+            # Keep soft quality preference while preserving shuffled order.
+            pool = pool[: max(self.config.count * 4, 40)] + sorted(
+                pool[max(self.config.count * 4, 40) :], key=lambda c: (-c.score.total, c.name)
+            )
         # Diversity filter: avoid near-duplicate siblings (e.g. Baler/Barin, Paran/Para).
         selected: List[Candidate] = []
         for cand in pool:
@@ -98,7 +129,21 @@ class BrandNameGenerator:
                     selected.append(cand)
                 if len(selected) >= self.config.count:
                     break
-        return selected
+        # Attach nearest real root word only for final top-K (fast).
+        result = [
+            Candidate(
+                name=c.name,
+                score=c.score,
+                source_step=c.source_step,
+                syllables=c.syllables,
+                sound_profile=c.sound_profile,
+                corpus_source=c.corpus_source,
+                nearest_root=self._find_nearest_root(c.name),
+            )
+            for c in selected
+        ]
+        result.sort(key=lambda c: (-c.score.total, c.name))
+        return result
 
     def check_name(self, name: str) -> CheckResult:
         cleaned = name.strip()

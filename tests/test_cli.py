@@ -3,7 +3,7 @@ from __future__ import annotations
 import io
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 
 from brandname_gen_cli.cli import main
 
@@ -36,6 +36,13 @@ class TestCLI(unittest.TestCase):
         lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
         self.assertEqual(lines[0], "name,score,step,syllables,profile,source")
         self.assertEqual(len(lines), 5)
+
+    def test_invalid_mood_clean_error(self) -> None:
+        err = io.StringIO()
+        with redirect_stderr(err):
+            rc = main(["--mood", "intimate"])
+        self.assertEqual(rc, 2)
+        self.assertTrue(err.getvalue().startswith("error: Unknown mood(s): intimate."))
 
 
 if __name__ == "__main__":

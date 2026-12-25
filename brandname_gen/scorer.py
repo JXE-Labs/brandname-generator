@@ -69,7 +69,7 @@ class NameScorer:
         target_vec, _ = resolve_mood(self.mood)
         actual_sharpness = sharp_r - soft_r  # [-1.0 soft .. +1.0 sharp]
         dist = abs(actual_sharpness - target_vec.sharpness) / 2.0  # [0.0 .. 1.0]
-        mood_s = round(min(15.0, max(0.0, 15.0 * (1.0 - 0.72 * dist))), 1)
+        mood_s = round(min(15.0, max(0.0, 15.0 * (1.0 - 0.95 * dist))), 1)
 
         total = round(min(100.0, pronounce + rhythm + novelty + visual + mood_s), 1)
         return ScoreBreakdown(

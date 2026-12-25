@@ -254,3 +254,23 @@ def load_corpus(
         source_name="+".join(sources),
         lang=",".join(langs),
     )
+
+
+def load_novelty_words(max_words: int = 50000) -> set:
+    """Load broad English reference set so common real words never leak in multi-lang mode."""
+    out = set()
+    if _wordfreq is not None:
+        for rw in _wordfreq.top_n_list("en", max_words):
+            w = rw.strip().lower()
+            if 3 <= len(w) <= 12 and WORD_RE.match(w):
+                out.add(w)
+        return out
+    for path in SYSTEM_DICT_PATHS:
+        if os.path.exists(path):
+            with open(path, encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    raw = line.strip()
+                    if raw and raw.islower() and 3 <= len(raw) <= 12 and WORD_RE.match(raw):
+                        out.add(raw)
+            return out
+    return out

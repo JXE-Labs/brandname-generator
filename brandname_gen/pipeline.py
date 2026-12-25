@@ -5,7 +5,7 @@ import random
 from typing import Dict, List, Set, Tuple
 
 from .corpus import LoadedCorpus
-from .phonetics import VOWELS, extract_syllable_parts
+from .phonetics import SHARP_CHARS, SHARP_VOWELS, SOFT_CHARS, SOFT_VOWELS, VOWELS, extract_syllable_parts
 
 
 class HybridPipeline:
@@ -25,10 +25,12 @@ class HybridPipeline:
         markov_weight: float = 0.60,
         phonotactic_weight: float = 0.20,
         root_suffix_weight: float = 0.20,
+        target_sharpness: float = 0.0,
     ) -> None:
         self.corpus = corpus
         self.order = max(2, min(3, markov_order))
         self.temperature = max(0.3, min(2.5, temperature))
+        self.target_sharpness = max(-1.0, min(1.0, target_sharpness))
         self.clean_suffixes = sorted(set(clean_suffixes or ["a", "i", "o", "is", "en", "el", "on"]))
 
         mw = max(0.0, markov_weight)
@@ -157,7 +159,20 @@ class HybridPipeline:
                 s_mult = 1.0
                 if idx >= target_len - 2 and ch in self._suffix_tails:
                     s_mult = 1.0 + 1.5 * self.w_root_suffix
-                scores[ch] = m_score * p_mult * s_mult
+                # Steer character choice directly toward the target PAD sharpness vector.
+                mood_mult = 1.0
+                if self.target_sharpness > 0.05:
+                    if ch in SHARP_CHARS or ch in SHARP_VOWELS:
+                        mood_mult = 1.0 + 1.4 * self.target_sharpness
+                    elif ch in SOFT_CHARS or ch in SOFT_VOWELS:
+                        mood_mult = max(0.35, 1.0 - 0.55 * self.target_sharpness)
+                elif self.target_sharpness < -0.05:
+                    soft_pull = abs(self.target_sharpness)
+                    if ch in SOFT_CHARS or ch in SOFT_VOWELS:
+                        mood_mult = 1.0 + 1.4 * soft_pull
+                    elif ch in SHARP_CHARS or ch in SHARP_VOWELS:
+                        mood_mult = max(0.35, 1.0 - 0.55 * soft_pull)
+                scores[ch] = m_score * p_mult * s_mult * mood_mult
 
             if not scores:
                 pool = self._nuclei if expected == "V" else (self._onsets if idx == 0 else self._codas)

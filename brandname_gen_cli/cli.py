@@ -59,24 +59,28 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(f"{name:<15} {v.pleasure:>6.2f} {v.arousal:>6.2f} {v.dominance:>6.2f} {v.sharpness:>7.2f}")
         return 0
 
-    vec, mood_tokens = resolve_mood(args.mood)
-    config = GeneratorConfig(
-        lang=args.lang,
-        mood=args.mood,
-        count=args.count,
-        min_len=args.min_len,
-        max_len=args.max_len,
-        markov_order=args.order,
-        temperature=args.temperature,
-        markov_weight=args.markov_weight,
-        phonotactic_weight=args.phonotactic_weight,
-        root_suffix_weight=args.root_suffix_weight,
-        seed=args.seed,
-        strict_novelty=not args.allow_corpus_words,
-        exclude_csvs=args.exclude_csv,
-        corpus_path=args.corpus,
-    )
-    gen = BrandNameGenerator(config)
+    try:
+        vec, mood_tokens = resolve_mood(args.mood)
+        config = GeneratorConfig(
+            lang=args.lang,
+            mood=args.mood,
+            count=args.count,
+            min_len=args.min_len,
+            max_len=args.max_len,
+            markov_order=args.order,
+            temperature=args.temperature,
+            markov_weight=args.markov_weight,
+            phonotactic_weight=args.phonotactic_weight,
+            root_suffix_weight=args.root_suffix_weight,
+            seed=args.seed,
+            strict_novelty=not args.allow_corpus_words,
+            exclude_csvs=args.exclude_csv,
+            corpus_path=args.corpus,
+        )
+        gen = BrandNameGenerator(config)
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
     if args.check_name is not None:
         res = gen.check_name(args.check_name)
@@ -101,14 +105,21 @@ def main(argv: Optional[List[str]] = None) -> int:
             writer.writerow([c.name, c.score.total, c.source_step, c.syllables, c.sound_profile, c.corpus_source])
         sys.stdout.write(buf.getvalue())
     else:
+        print(f"Source:   {gen.corpus.source_name}")
         print(
-            f"Source: {gen.corpus.source_name} | Mood: {'+'.join(mood_tokens)} "
-            f"(P={vec.pleasure:+.2f}, A={vec.arousal:+.2f}, D={vec.dominance:+.2f}, sharp={vec.sharpness:+.2f}) "
-            f"| Temp: {args.temperature} | Seed: {args.seed or 'random'}"
+            f"Mood:     {'+'.join(mood_tokens)}  "
+            f"(P={vec.pleasure:+.2f}, A={vec.arousal:+.2f}, D={vec.dominance:+.2f}, sharp={vec.sharpness:+.2f})"
         )
-        print(f"{'NAME':<12} {'SCORE':>6}  {'STEP':<12} {'SYL':>3}  {'PROFILE':<8}")
+        print(
+            f"Pipeline: {gen.pipeline.ratio_label}  |  Temp: {args.temperature}  |  Seed: {args.seed or 'random'}"
+        )
+        print()
+        print(f"{'NAME':<12} {'SCORE':>6}  {'SYL':>3}  {'PROFILE':<8}")
+        print("-" * 35)
         for c in candidates:
-            print(f"{c.name:<12} {c.score.total:>6.1f}  {c.source_step:<12} {c.syllables:>3}  {c.sound_profile:<8}")
+            print(f"{c.name:<12} {c.score.total:>6.1f}  {c.syllables:>3}  {c.sound_profile:<8}")
+        print()
+        print("Legend: SCORE 0-100 overall fit | SYL syllable count | PROFILE sharp (kiki) / soft (bouba) / balanced")
     return 0
 
 

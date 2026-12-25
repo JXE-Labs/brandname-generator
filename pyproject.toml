@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brandname-generator"
+version = "0.1.0"
+description = "Unified phonotactic + Markov brand-name generator library and CLI"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.optional-dependencies]
+nlp = ["pronouncing>=0.2.0", "wordfreq>=3.0.0"]
+
+[project.scripts]
+brandname-gen = "brandname_gen_cli.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["brandname_gen*", "brandname_gen_cli*"]

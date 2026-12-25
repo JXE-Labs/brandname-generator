@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+
+from brandname_gen import BrandNameGenerator, GeneratorConfig
+
+
+class TestPipeline(unittest.TestCase):
+    def test_determinism_same_seed(self) -> None:
+        cfg = GeneratorConfig(mood="clinical", count=15, seed=123)
+        a = BrandNameGenerator(cfg).generate()
+        b = BrandNameGenerator(cfg).generate()
+        self.assertEqual([c.name for c in a], [c.name for c in b])
+        self.assertEqual([c.score.total for c in a], [c.score.total for c in b])
+        self.assertEqual(len(a), 15)
+
+    def test_different_seed_changes_output(self) -> None:
+        a = BrandNameGenerator(GeneratorConfig(count=15, seed=1)).generate()
+        b = BrandNameGenerator(GeneratorConfig(count=15, seed=99)).generate()
+        self.assertNotEqual([c.name for c in a], [c.name for c in b])
+
+    def test_custom_corpus_override(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as tf:
+            tf.write("\n".join(["solis", "verba", "lumen", "forma", "calor", "mollis", "tactus", "clarus"]))
+            path = tf.name
+        try:
+            cfg = GeneratorConfig(corpus_path=path, count=8, seed=7)
+            gen = BrandNameGenerator(cfg)
+            self.assertTrue(gen.corpus.source_name.startswith("file:"))
+            out = gen.generate()
+            self.assertGreater(len(out), 0)
+            for c in out:
+                self.assertIn(c.source_step, {"markov", "phonotactic", "blend"})
+        finally:
+            os.remove(path)
+
+
+if __name__ == "__main__":
+    unittest.main()

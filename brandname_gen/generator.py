@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import random
+from typing import List, Set
+
+from .corpus import LoadedCorpus, load_corpus
+from .filters import DEFAULT_BLOCKLIST_PATH, NameFilter, load_blocklists, load_csv_brands
+from .models import Candidate, CheckResult, GeneratorConfig
+from .phonetics import clean_bigrams, count_syllables, sound_profile
+from .pipeline import HybridPipeline
+from .scorer import NameScorer
+
+
+class BrandNameGenerator:
+    """Facade class for deterministic hybrid brand-name generation & shortlist checks."""
+
+    def __init__(self, config: GeneratorConfig = GeneratorConfig()) -> None:
+        self.config = config
+        self.corpus: LoadedCorpus = load_corpus(corpus_path=config.corpus_path)
+        self.corpus_set: Set[str] = set(self.corpus.words)
+        self.blocklists = load_blocklists(config.blocklist_path or DEFAULT_BLOCKLIST_PATH)
+        self.competitors, self.comp_soundex = load_csv_brands(config.exclude_csvs)
+        self.pipeline = HybridPipeline(
+            corpus=self.corpus,
+            clean_suffixes=self.blocklists.clean_suffixes,
+            markov_order=config.markov_order,
+            temperature=config.temperature,
+        )
+        self.filter = NameFilter(
+            corpus_words=self.corpus_set,
+            blocklists=self.blocklists,
+            min_len=config.min_len,
+            max_len=config.max_len,
+            strict_novelty=config.strict_novelty,
+            competitor_brands=self.competitors,
+            competitor_soundex=self.comp_soundex,
+        )
+        self.scorer = NameScorer(
+            bigrams=clean_bigrams(self.corpus.words),
+            mood=config.mood,
+            competitor_brands=self.competitors,
+        )
+
+    def generate(self) -> List[Candidate]:
+        rng = random.Random(self.config.seed)
+        target_pool = max(self.config.count * 5, 60)
+        seen: Set[str] = set()
+        pool: List[Candidate] = []
+
+        for _ in range(self.config.max_attempts):
+            raw, step = self.pipeline.sample_one(rng, self.config.max_len)
+            w = raw.strip().lower()
+            if not w or w in seen:
+                continue
+            seen.add(w)
+            if self.filter.check(w, check_corpus=True):
+                continue
+            sb = self.scorer.score(w, in_corpus=(w in self.corpus_set))
+            prof, _, _ = sound_profile(w)
+            pool.append(
+                Candidate(
+                    name=w.capitalize(),
+                    score=sb,
+                    source_step=step,
+                    syllables=count_syllables(w),
+                    sound_profile=prof,
+                    corpus_source=self.corpus.source_name,
+                )
+            )
+            if len(pool) >= target_pool:
+                break
+
+        pool.sort(key=lambda c: (-c.score.total, c.name))
+        return pool[: self.config.count]
+
+    def check_name(self, name: str) -> CheckResult:
+        cleaned = name.strip()
+        w = cleaned.lower()
+        reasons = self.filter.check(w, check_corpus=False)
+        sb = self.scorer.score(w, in_corpus=(w in self.corpus_set))
+        prof, _, _ = sound_profile(w)
+        return CheckResult(
+            name=cleaned,
+            passed=(len(reasons) == 0),
+            reasons=reasons,
+            score=sb,
+            syllables=count_syllables(w),
+            sound_profile=prof,
+        )

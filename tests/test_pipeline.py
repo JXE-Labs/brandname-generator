@@ -18,7 +18,7 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(len(a), 15)
 
     def test_configurable_weights_single_step(self) -> None:
-        cfg = GeneratorConfig(count=8, seed=7, markov_weight=1.0, phonotactic_weight=0.0, blend_weight=0.0)
+        cfg = GeneratorConfig(count=8, seed=7, markov_weight=1.0, phonotactic_weight=0.0, root_suffix_weight=0.0)
         out = BrandNameGenerator(cfg).generate()
         self.assertTrue(len(out) > 0)
         for c in out:
@@ -47,7 +47,7 @@ class TestPipeline(unittest.TestCase):
             out = gen.generate()
             self.assertGreater(len(out), 0)
             for c in out:
-                self.assertIn(c.source_step, {"markov", "phonotactic", "blend"})
+                self.assertIn(c.source_step, {"markov", "phonotactic", "root_suffix"})
         finally:
             os.remove(path)
 

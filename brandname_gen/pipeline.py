@@ -8,7 +8,7 @@ from .phonetics import extract_syllable_parts
 
 
 class HybridPipeline:
-    """Single unified candidate generator: Markov (60%) + phonotactic (25%) + root-blend (15%)."""
+    """Single unified candidate generator: Markov (55%) + phonotactic (25%) + root_suffix (20%)."""
 
     def __init__(
         self,
@@ -18,7 +18,7 @@ class HybridPipeline:
         temperature: float = 1.0,
         markov_weight: float = 0.55,
         phonotactic_weight: float = 0.25,
-        blend_weight: float = 0.20,
+        root_suffix_weight: float = 0.20,
     ) -> None:
         self.corpus = corpus
         self.order = max(2, min(3, markov_order))
@@ -26,10 +26,10 @@ class HybridPipeline:
         self.clean_suffixes = clean_suffixes or ["a", "i", "o", "is", "en", "el", "on"]
         mw = max(0.0, markov_weight)
         pw = max(0.0, phonotactic_weight)
-        bw = max(0.0, blend_weight)
-        total = mw + pw + bw
+        rw = max(0.0, root_suffix_weight)
+        total = mw + pw + rw
         if total <= 0.0:
-            mw, pw, bw, total = 0.55, 0.25, 0.20, 1.0
+            mw, pw, rw, total = 0.55, 0.25, 0.20, 1.0
         self._p_markov = mw / total
         self._p_phonotactic = (mw + pw) / total
         self._transitions: Dict[str, List[Tuple[str, float]]] = {}
@@ -94,7 +94,7 @@ class HybridPipeline:
                     out.append(rng.choice(self._nuclei))
         return "".join(out)
 
-    def sample_blend(self, rng: random.Random) -> str:
+    def sample_root_suffix(self, rng: random.Random) -> str:
         if not self._roots:
             return self.sample_phonotactic(rng)
         root = rng.choice(self._roots)
@@ -109,4 +109,4 @@ class HybridPipeline:
             return (self.sample_markov(rng, max_len), "markov")
         if r < self._p_phonotactic:
             return (self.sample_phonotactic(rng), "phonotactic")
-        return (self.sample_blend(rng), "blend")
+        return (self.sample_root_suffix(rng), "root_suffix")

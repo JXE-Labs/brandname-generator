@@ -129,10 +129,14 @@ def load_corpus(
         raw_words = _wordfreq.top_n_list(lang, max_words * 3)
         words = []
         weights: Dict[str, float] = {}
-        for rw in raw_words:
+        for idx, rw in enumerate(raw_words):
             w = _clean_word(rw, lang=lang)
             if w and w not in weights:
-                zipf = float(_wordfreq.zipf_frequency(rw, lang))
+                if lang == "zh":
+                    # top_n_list("zh") is already frequency-sorted; skip jieba tokenizer dep.
+                    zipf = max(2.2, 5.5 - (idx / max(1, max_words * 3)) * 3.3)
+                else:
+                    zipf = float(_wordfreq.zipf_frequency(rw, lang))
                 if zipf >= 2.2:
                     words.append(w)
                     weights[w] = max(0.5, zipf - 1.2)

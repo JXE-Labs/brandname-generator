@@ -1,37 +1,50 @@
 # brandname-generator
 
-Unified, deterministic Python brand-name generator (**low-coupling library + thin CLI**).
+Configurable Python brand-name generator (**low-coupling library + thin CLI**).
 
-Combines:
-- **Character n-gram Markov generation** (transition modeling inspired by `Rickmsd/namemaker`).
-- **Phonotactic syllable assembly** (legal onset/nucleus/coda patterns inspired by `greghaskins/gibberish`).
-- **Clean root + suffix blending**.
-- **Hard filtering, anti-slop blocklist, CSV competitor collision guard, and multi-axis scoring** (`0–100`).
+Combines three candidate techniques inside one weighted pipeline (default `55 / 25 / 20`):
+- **`markov` (`55%`)** — character n-gram transitions inspired by `Rickmsd/namemaker`.
+- **`phonotactic` (`25%`)** — syllable-slot assembly inspired by `greghaskins/gibberish`.
+- **`root_suffix` (`20%`)** — clipped real-word stems paired with clean endings.
 
-## Lexical Source (Zero Hand-Curated Wordlists)
+Every candidate passes the same hard filter, cliché blocklist, CSV collision check, and `0–100` multi-axis scorer.
 
-`brandname_gen.corpus` automatically uses the strongest available source:
-1. **`pronouncing` (CMUdict) + `wordfreq`** — when installed (`pip install ".[nlp]"`): real ARPAbet phonemes, syllable counts, legal clusters, and Zipf-frequency weighting.
-2. **`/usr/share/dict/words`** — automatic zero-dependency fallback on macOS/Linux.
-3. **`--corpus path/to/words.txt`** — optional override for vertical or non-English word sets.
+## Installation
+
+```bash
+pip install .
+# Optional Chinese (Hanzi -> Latin pinyin) support:
+pip install ".[zh]"
+```
+
+## Lexical Source
+
+Output is always lowercase ASCII Latin letters (`a–z`):
+- Latin-script languages (`en`, `fr`, `de`, `es`, etc.): `wordfreq` + Unicode `NFKD` folding (`é` → `e`, `ß` → `ss`).
+- Hindi (`hi`): built-in Devanagari-to-Latin phonetic transliteration.
+- Chinese (`zh`): pinyin via optional `pypinyin` extra (uses `wordfreq` rank ordering without requiring `jieba`).
+- Offline fallback (`en`): `/usr/share/dict/words`.
+- Custom override: `--corpus path/to/words.txt`.
 
 ## Library Usage (`brandname_gen`)
-
-Pure library — zero `argparse`, zero stdout prints.
 
 ```python
 from brandname_gen import BrandNameGenerator, GeneratorConfig
 
 config = GeneratorConfig(
-    mood="clinical",        # "clinical" | "calm" | "warm" | "neutral"
+    lang="en",
+    mood="neutral",         # "clinical" | "calm" | "warm" | "neutral"
     count=20,
     min_len=4,
     max_len=9,
     markov_order=2,
     temperature=1.0,
+    markov_weight=0.55,
+    phonotactic_weight=0.25,
+    root_suffix_weight=0.20,
     seed=42,
     strict_novelty=True,
-    exclude_csvs=["path/to/discovery.csv"],
+    exclude_csvs=["brands.csv"],
 )
 
 gen = BrandNameGenerator(config)
@@ -42,18 +55,20 @@ for c in gen.generate():
 ## CLI Usage (`brandname_gen_cli`)
 
 ```bash
-# Default unified hybrid pipeline (reproducible seed)
-python3 -m brandname_gen_cli --mood clinical --count 20 --seed 42
+# Default weighted pipeline (reproducible seed)
+python3 -m brandname_gen_cli --lang en --mood clinical --count 20 --seed 42
 
-# Exclude competitors from discovery CSV globs and emit JSON
-python3 -m brandname_gen_cli \
-  --mood calm \
-  --exclude-csv "essentials/research/references/BPC/Archetype 1/02-waves/*/discovery.csv" \
-  --count 20 \
-  --json
+# French, German, Hindi, or Chinese inspiration (always Latin output)
+python3 -m brandname_gen_cli --lang fr --mood calm --count 10
+python3 -m brandname_gen_cli --lang de --mood clinical --count 10
+python3 -m brandname_gen_cli --lang hi --mood warm --count 10
+python3 -m brandname_gen_cli --lang zh --mood calm --count 10 --root-suffix-weight 0
 
-# Score & collision-check a human shortlist candidate
-python3 -m brandname_gen_cli --check-name "CoreDose" --exclude-csv "path/to/*/discovery.csv"
+# Exclude existing brands from CSV globs and emit JSON
+python3 -m brandname_gen_cli --exclude-csv "data/*.csv" --count 20 --json
+
+# Score and collision-check a candidate name
+python3 -m brandname_gen_cli --check-name "ExampleName" --exclude-csv "data/*.csv"
 ```
 
 ## Tests

@@ -15,7 +15,7 @@ class GeneratorConfig:
     temperature: float = 1.0
     markov_weight: float = 0.55
     phonotactic_weight: float = 0.25
-    blend_weight: float = 0.20
+    root_suffix_weight: float = 0.20
     seed: Optional[int] = 42
     strict_novelty: bool = True
     exclude_csvs: List[str] = field(default_factory=list)
@@ -38,7 +38,7 @@ class ScoreBreakdown:
 class Candidate:
     name: str
     score: ScoreBreakdown
-    source_step: str  # "markov" | "phonotactic" | "blend" | "human"
+    source_step: str  # "markov" | "phonotactic" | "root_suffix" | "human"
     syllables: int
     sound_profile: str  # "sharp" | "soft" | "balanced"
     corpus_source: str

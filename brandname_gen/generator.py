@@ -27,7 +27,7 @@ class BrandNameGenerator:
             temperature=config.temperature,
             markov_weight=config.markov_weight,
             phonotactic_weight=config.phonotactic_weight,
-            blend_weight=config.blend_weight,
+            root_suffix_weight=config.root_suffix_weight,
         )
         self.filter = NameFilter(
             corpus_words=self.corpus_set,

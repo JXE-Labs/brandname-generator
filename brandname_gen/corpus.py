@@ -47,6 +47,45 @@ _DEV_CONSONANTS = {
 }
 _VIRAMA = "्"
 
+# Zero-dep Tamil (\u0B80-\u0BFF) -> Latin transliteration map for South Indian cadence.
+_TA_VOWELS = {
+    "அ": "a", "ஆ": "aa", "இ": "i", "ஈ": "ee", "உ": "u", "ஊ": "oo",
+    "எ": "e", "ஏ": "ee", "ஐ": "ai", "ஒ": "o", "ஓ": "oo", "ஔ": "au",
+}
+_TA_MATRAS = {
+    "ா": "a", "ி": "i", "ீ": "i", "ு": "u", "ூ": "u",
+    "ெ": "e", "ே": "e", "ை": "ai", "ொ": "o", "ோ": "o", "ௌ": "au",
+    "்": "",
+}
+_TA_CONSONANTS = {
+    "க": "k", "ங": "ng", "ச": "s", "ஞ": "nj", "ட": "t", "ண": "n",
+    "த": "t", "ந": "n", "ப": "p", "ம": "m", "ய": "y", "ர": "r",
+    "ல": "l", "வ": "v", "ழ": "zh", "ள": "l", "ற": "r", "ன": "n",
+    "ஜ": "j", "ஷ": "sh", "ஸ": "s", "ஹ": "h", "ஶ": "sh",
+}
+_TA_PULLI = "்"
+
+
+def _tamil_to_latin(text: str) -> str:
+    out: List[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+        if ch in _TA_VOWELS:
+            out.append(_TA_VOWELS[ch])
+        elif ch in _TA_CONSONANTS:
+            out.append(_TA_CONSONANTS[ch])
+            nxt = text[i + 1] if i + 1 < n else ""
+            if nxt == _TA_PULLI:
+                i += 1
+            elif nxt not in _TA_MATRAS:
+                out.append("a")
+        elif ch in _TA_MATRAS:
+            out.append(_TA_MATRAS[ch])
+        i += 1
+    return "".join(out)
+
 
 def _devanagari_to_latin(text: str) -> str:
     out: List[str] = []
@@ -103,6 +142,8 @@ def to_latin(raw: str, lang: str = "en") -> str:
         return ""
     if lang == "hi" or any("\u0900" <= ch <= "\u097f" for ch in s):
         s = _devanagari_to_latin(s)
+    elif lang == "ta" or any("\u0b80" <= ch <= "\u0bff" for ch in s):
+        s = _tamil_to_latin(s)
     elif lang == "ja" or any("\u3040" <= ch <= "\u30ff" for ch in s):
         if _kakasi is not None:
             s = "".join(item.get("hepburn", "") for item in _kakasi.convert(s))
@@ -163,8 +204,8 @@ def _load_single_lang(lang: str, max_words: int) -> LoadedCorpus:
         for idx, rw in enumerate(raw_words):
             w = _clean_word(rw, lang=lang)
             if w and w not in weights:
-                if lang in ("zh", "ja"):
-                    # top_n_list is already frequency-sorted; skip jieba/mecab tokenizer deps.
+                if lang in ("zh", "ja", "ta"):
+                    # top_n_list is already frequency-sorted; skip heavy tokenizer deps.
                     zipf = max(2.2, 5.5 - (idx / max(1, max_words * 3)) * 3.3)
                 else:
                     zipf = float(_wordfreq.zipf_frequency(rw, lang))

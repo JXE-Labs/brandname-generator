@@ -26,6 +26,7 @@ uv run python -m brandname_gen_cli --lang en --mood "cool,restrained,authoritati
 Output is always lowercase ASCII Latin letters (`a–z`):
 - Latin-script languages (`en`, `fr`, `de`, `es`, etc.): `wordfreq` + Unicode `NFKD` folding (`é` → `e`, `ß` → `ss`).
 - Hindi (`hi`): built-in Devanagari-to-Latin phonetic transliteration.
+- Tamil (`ta`): built-in Tamil-to-Latin phonetic transliteration.
 - Chinese (`zh`): pinyin via `pypinyin` (uses `wordfreq` rank ordering; no `jieba` needed).
 - Japanese (`ja` / `jp`): Kanji + Kana + Katakana to Hepburn Romaji via `pykakasi` (zero `mecab` needed).
 - Multi-language mixing: comma-separated codes (e.g., `--lang en,jp,de`) blend equal word budgets per language.

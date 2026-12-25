@@ -8,7 +8,7 @@ Configurable, low-coupling Python brand-name generator that outputs **always-Lat
 
 - **Pure library (`brandname_gen/`):** zero `argparse`, zero `stdout` prints, zero CLI imports.
   - `models.py` — dataclasses (`GeneratorConfig`, `ScoreBreakdown`, `Candidate`, `CheckResult`).
-  - `corpus.py` — dictionary loading (`wordfreq` + `NFKD` ASCII fold + built-in Hindi Devanagari map + `pypinyin` for `zh` + `pykakasi` for `ja`/`jp` + `/usr/share/dict/words` offline fallback for `en`), multi-language balanced merging, `load_novelty_words()` (English top 50k).
+  - `corpus.py` — dictionary loading (`wordfreq` + `NFKD` ASCII fold + built-in Hindi Devanagari & Tamil maps + `pypinyin` for `zh` + `pykakasi` for `ja`/`jp` + `/usr/share/dict/words` offline fallback for `en`), multi-language balanced merging, `load_novelty_words()` (English top 50k).
   - `mood_taxonomy.py` — canonical 27-term **PAD** (*Pleasure, Arousal, Dominance* ∈ `[-1.0, +1.0]`) vocabulary (Plutchik 1980 + Ou et al. 2004 / Sanzo Wada). Zero invented aliases.
   - `phonetics.py` — syllables (uses `pronouncing`/CMUdict when installed), CV pattern, Soundex, Levenshtein, internal bouba/kiki sharpness, legal onset/coda extraction.
   - `pipeline.py` — **single sequential 3-stage pipeline run on EVERY candidate** (never coin-flip between generators).
@@ -49,7 +49,7 @@ uv run python -m brandname_gen_cli [OPTIONS]
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--lang` | `en` | Single or comma-mixed codes (`en`, `fr`, `de`, `hi`, `zh`, `ja`/`jp`, or `en,jp,de`). Always outputs Latin `a–z`. |
+| `--lang` | `en` | Single or comma-mixed codes (`en`, `fr`, `de`, `hi`, `ta`, `zh`, `ja`/`jp`, or `en,jp,de`). Always outputs Latin `a–z`. |
 | `--mood` | `neutral` | One or more comma/`+`-separated canonical terms (repeat to weight, e.g. `calm,calm,authoritative`) **or** raw `pad=P,A,D`. |
 | `--list-moods` | off | Print all 27 canonical mood/emotion names with `P, A, D, SHARP` values and exit `0` (supports `--json`). |
 | `--count` | `20` | Number of candidates to return. |

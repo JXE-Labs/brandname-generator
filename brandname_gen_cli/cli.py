@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--lang",
         default="en",
-        help="Single or comma-mixed language codes (e.g. en, fr, de, hi, zh, ja/jp, or en,jp,de); always Latin output",
+        help="Single or comma-mixed language codes (e.g. en, fr, de, hi, ta, zh, ja/jp, or en,jp,de); always Latin output",
     )
     p.add_argument(
         "--mood",

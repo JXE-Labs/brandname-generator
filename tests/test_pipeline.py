@@ -30,6 +30,9 @@ class TestPipeline(unittest.TestCase):
         hi = to_latin("कमल", "hi")
         self.assertTrue(hi.isascii() and hi.isalpha())
         self.assertEqual(hi, "kamal")
+        ta = to_latin("தமிழ்", "ta")
+        self.assertTrue(ta.isascii() and ta.isalpha())
+        self.assertEqual(ta, "tamizh")
 
     def test_different_seed_changes_output(self) -> None:
         a = BrandNameGenerator(GeneratorConfig(count=15, seed=1)).generate()
